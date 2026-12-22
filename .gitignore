@@ -1,0 +1,7 @@
+.vagrant/
+*.box
+*.log
+terraform/**/.terraform/
+terraform/**/*.tfstate*
+terraform/**/*.tfvars
+!terraform/**/*.tfvars.example
