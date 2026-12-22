@@ -27,6 +27,16 @@ backend-agnostic. How the VMs get *created* is pluggable:
 
 ## Quick start (Vagrant + VirtualBox)
 
+> **⚠️ Vagrant Cloud box hosting is EOL (Dec 31, 2026).** The `gusztavvargadr/*` Windows
+> boxes no longer download without an account, and the registry is being decommissioned.
+> **Use the eval-ISO path instead** (proven working): create the VM from a free Microsoft
+> [Windows Server eval ISO](https://www.microsoft.com/en-us/evalcenter/download-windows-server-2022),
+> install it, set the static IP + enable WinRM, then run `scripts/dc/*.ps1` over WinRM
+> (`Administrator`/your lab password). The Linux VMs and the **[libvirt backend](terraform/libvirt/)**
+> (Ubuntu cloud image from Canonical) are unaffected. The Vagrant steps below remain for
+> reference / self-hosted boxes.
+
+
 **Prereqs:** VirtualBox (already installed if you ran the SOF-ELK lab) and
 [Vagrant](https://developer.hashicorp.com/vagrant/downloads). No Ansible needed —
 provisioning is PowerShell/shell over Vagrant's WinRM/SSH.

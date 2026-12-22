@@ -15,7 +15,7 @@ for ($i = 0; $i -lt 30; $i++) { try { Get-ADDomain -EA Stop | Out-Null; break } 
 $netbios = (Get-ADDomain).NetBIOSName
 
 Write-Host "[vuln] Kerberoasting: SPNs on svc_sql / svc_web..."
-Set-ADUser svc_sql -ServicePrincipalNames @{Replace = "MSSQLSvc/win-member.$Domain:1433"} -EA SilentlyContinue
+Set-ADUser svc_sql -ServicePrincipalNames @{Replace = "MSSQLSvc/win-member.${Domain}:1433"} -EA SilentlyContinue
 Set-ADUser svc_web -ServicePrincipalNames @{Replace = "HTTP/win-member.$Domain"}          -EA SilentlyContinue
 
 Write-Host "[vuln] AS-REP roasting: disable pre-auth on 'dave'..."
