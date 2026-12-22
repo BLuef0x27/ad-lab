@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars and edit. terraform.tfvars is gitignored.
+pool_path = "/var/lib/libvirt/images/adlab"
+
+# Leave the Windows images empty for a Linux-only first bring-up:
+# windows_server_image = "/var/lib/libvirt/images/win2022-adlab.qcow2"
+# windows_client_image = "/var/lib/libvirt/images/win10-adlab.qcow2"
+
+# network_mode = "nat"   # build with nat, then set "none" and re-apply to isolate

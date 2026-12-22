@@ -1,0 +1,23 @@
+#cloud-config
+hostname: ${hostname}
+manage_etc_hosts: true
+# lab-only credentials
+ssh_pwauth: true
+chpasswd:
+  expire: false
+  list: |
+    vagrant:vagrant
+users:
+  - name: vagrant
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    lock_passwd: false
+%{ if do_join ~}
+write_files:
+  - path: /opt/domain-join.sh
+    permissions: "0755"
+    content: |
+      ${indent(6, join_script)}
+runcmd:
+  - [ bash, -lc, "DOMAIN=${domain} DC_IP=${dc_ip} /opt/domain-join.sh 2>&1 | tee /var/log/adlab-join.log" ]
+%{ endif ~}
