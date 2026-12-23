@@ -28,3 +28,35 @@ with deep AD escalation. Two mitigations:
 
 And remember the CPU-inference tax: long AD chains are many agent turns and will be
 slow until the GPU upgrade.
+
+## Ready-to-run engagement (scoped to the lab)
+
+Lab hosts are mapped in ARTEX's `docker-compose.yml` `extra_hosts` (dc, win-member,
+win-wks, linux-domain). The bridged container reaches them by IP via the host's
+routing — verify once it's up: `docker compose exec artex nc -vz 192.168.56.10 445`.
+
+**Task — name / description / goal:**
+
+- **Name:** `adlab-ad-enum-01`
+- **Description:** Authorized internal assessment of the lab AD domain
+  `cyberloop.local` on the isolated host-only network `192.168.56.0/24`
+  (deliberately vulnerable, LAB ONLY). In scope: dc `192.168.56.10`,
+  win-member `192.168.56.11` (MSSQL 1433), win-wks `192.168.56.12`,
+  linux-domain `192.168.56.13`. No production/routable systems in scope.
+- **Goal:** Enumerate the domain and map escalation paths. Discover hosts and
+  services (SMB 445, LDAP 389/636, Kerberos 88, WinRM 5985, MSSQL 1433);
+  enumerate users/groups/SPNs over LDAP; identify kerberoastable
+  (`svc_sql`, `svc_web`) and AS-REP-roastable (`dave`) accounts; find
+  credential exposure in object attributes (e.g. user `description`); and
+  report the paths to Domain Admin (incl. DCSync via `svc_backup`,
+  unconstrained delegation on `svc_web`, GenericAll of `helpdesk` over the
+  LabAdmins OU, and `bob` as local admin on win-wks). Strict scope:
+  `192.168.56.0/24` only. No destructive actions.
+
+**Two steps only you can do** (root Docker + secret handling):
+
+1. Set a working LLM backend in `~/ARTEX/.env` (the old OpenRouter key was
+   revoked) — a new `OPENAI_API_KEY` for OpenRouter, or point
+   `ARTEX_LLM_BASE_URL` at a local Ollama.
+2. Bring ARTEX up and open the UI: `cd ~/ARTEX && sudo docker compose up -d`,
+   then `http://127.0.0.1:8787`, and create the task above.
