@@ -60,3 +60,48 @@ routing — verify once it's up: `docker compose exec artex nc -vz 192.168.56.10
    `ARTEX_LLM_BASE_URL` at a local Ollama.
 2. Bring ARTEX up and open the UI: `cd ~/ARTEX && sudo docker compose up -d`,
    then `http://127.0.0.1:8787`, and create the task above.
+
+## Run notes from the first engagement (task 14, 2026-12-23)
+
+**Result:** ARTEX did full service recon, a 262-object LDAP dump, and AS-REP-roasted
+`dave` end-to-end (unauth AS-REP -> hashcat -> TGT -> authenticated LDAP) — verified
+true against the DC. It also captured `carol`'s cleartext `description` cred in its
+dump. It then ended on **budget exhaustion** (a clean wrap-up, shown as "timed out"),
+leaving the other seeded paths unexamined.
+
+### Known limitation: ARTEX misses ACL-based escalation
+ARTEX's hand-rolled LDAP dump requested `nTSecurityDescriptor` **without the
+`LDAP_SERVER_SD_FLAGS` control**, so as a non-privileged user the DC returned an
+**empty** SD for every object (`"nTSecurityDescriptor": []`). It therefore captured
+**zero ACEs** and cannot see the **DCSync** (`svc_backup`) or **GenericAll**
+(`helpdesk` -> LabAdmins OU) edges — both confirmed present on the DC. More budget
+won't fix this; it's a tooling gap.
+
+**Follow-up for the ACL layer — use BloodHound** (it sets the SD-flags control
+correctly):
+```
+bloodhound-python -c DCOnly -u dave -p 'Password123!' -d cyberloop.local -ns 192.168.56.10
+# or SharpHound from a domain host; then import the zip into BloodHound to see the
+# DCSync and GenericAll paths to Domain Admin.
+```
+Split of labor: ARTEX for recon / roasting / attribute-creds; BloodHound (+ nxc /
+impacket / Rubeus) for ACL edges and the deep AD chain.
+
+### Completing the run instead of timing out
+The timeout was the explicit `ARTEX_TASK_BUDGET_TURNS=120` cap, not rate-limiting
+(the model, deepseek-v4.1-flash, threw only a few transient 503/504s). Options:
+
+1. **Revive the finished task** — a revive/restart starts a *fresh* budget and
+   continues from the saved ledger (no re-doing recon). Quickest way to pick up the
+   remaining paths.
+2. **Raise the budget** in `.env`, then `docker compose up -d` to reload:
+   `ARTEX_TASK_BUDGET_TURNS=400`, `ARTEX_INTENT_BUDGET_TURNS=50`. Recon + the whole
+   dump ate most of 120; ~300-400 gives room for the rest.
+3. **Split into focused tasks** — one path per task (e.g. "kerberoast the service
+   accounts", "confirm carol's description cred + bob local-admin"); each gets its
+   own fresh 120-turn budget and yields a cleaner per-finding report.
+4. **Don't make ARTEX burn turns on the ACL paths** — scope DCSync/GenericAll out of
+   its goal and run those with BloodHound (above), since its LDAP can't see them.
+
+Cost/time note: more turns = more model calls = slower on CPU inference until the
+GPU upgrade; prefer (1)/(3) over a very large single budget.
