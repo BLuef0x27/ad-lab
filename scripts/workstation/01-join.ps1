@@ -4,7 +4,13 @@
   to the local Administrators group — a classic lateral-movement foothold. Idempotent;
   Vagrant reboots after.
 #>
-param([string]$Domain = "cyberloop.local", [string]$DcIp = "192.168.56.10")
+param(
+  [string]$Domain = "cyberloop.local",
+  [string]$DcIp = "192.168.56.10",
+  [string]$JoinUser = "Administrator",
+  [string]$JoinPassword = "Password123!",  # eval-ISO path: forest admin pw set at promotion (see README reality-note)
+  [string]$NewName = "win-wks"             # rename on join for a realistic client hostname
+)
 $ErrorActionPreference = "Stop"
 
 if (-not (Get-CimInstance Win32_ComputerSystem).PartOfDomain) {
@@ -12,10 +18,14 @@ if (-not (Get-CimInstance Win32_ComputerSystem).PartOfDomain) {
     Where-Object { $_.InterfaceAlias -match "Ethernet" } |
     ForEach-Object { Set-DnsClientServerAddress -InterfaceIndex $_.InterfaceIndex -ServerAddresses $DcIp }
   for ($i=0; $i -lt 60; $i++){ if (Resolve-DnsName $Domain -EA SilentlyContinue){break}; Start-Sleep 10 }
-  $cred = New-Object System.Management.Automation.PSCredential("$Domain\Administrator",
-          (ConvertTo-SecureString "vagrant" -AsPlainText -Force))
-  Add-Computer -DomainName $Domain -Credential $cred -Force
-  Write-Host "[wks] joined $Domain; reboot pending. Re-run provision to add the local-admin foothold."
+  $cred = New-Object System.Management.Automation.PSCredential("$Domain\$JoinUser",
+          (ConvertTo-SecureString $JoinPassword -AsPlainText -Force))
+  if ($NewName -and $NewName -ne $env:COMPUTERNAME) {
+    Add-Computer -DomainName $Domain -Credential $cred -NewName $NewName -Force
+  } else {
+    Add-Computer -DomainName $Domain -Credential $cred -Force
+  }
+  Write-Host "[wks] joined $Domain (as $NewName); reboot pending. Re-run provision to add the local-admin foothold."
   exit 0
 }
 

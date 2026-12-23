@@ -58,9 +58,11 @@ Ensure-User "svc_sql"  "SQL Service"   $ouService
 Ensure-User "svc_web"  "Web Service"   $ouService
 Ensure-User "svc_backup" "Backup Service" $ouService
 
-Ensure-Group "Helpdesk" $ouAdmins
+# NB: group SamAccountName must not collide with the 'helpdesk' USER (AD SAMs are
+# case-insensitive & domain-unique), so the group is named 'HelpdeskAdmins'.
+Ensure-Group "HelpdeskAdmins" $ouAdmins
 Ensure-Group "SQLAdmins" $ouService
-Add-ADGroupMember -Identity "Helpdesk" -Members "helpdesk" -ErrorAction SilentlyContinue
+Add-ADGroupMember -Identity "HelpdeskAdmins" -Members "helpdesk" -ErrorAction SilentlyContinue
 Add-ADGroupMember -Identity "SQLAdmins" -Members "svc_sql" -ErrorAction SilentlyContinue
 
 Write-Host "[dc] domain objects seeded. Next: 03-seed-vulns.ps1."
